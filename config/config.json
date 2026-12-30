@@ -1,0 +1,96 @@
+{
+  "shard": "shard3",
+  "season": "2026-12",
+  "api": {
+    "baseUrl": "https://screeps.com",
+    "seasonBaseUrl": "https://screeps.com/season",
+    "timeoutMs": 25000,
+    "retries": 2,
+    "retryDelayMs": 750,
+    "minIntervalMs": 120
+  },
+  "collect": {
+    "leaderboardLimit": 10,
+    "mapStatsRooms": "E48S38-E58S50",
+    "mapStatsBatch": 100,
+    "roomSampleCount": 2,
+    "pvpInterval": 50,
+    "marketShaards": [
+      "shard0",
+      "shard3"
+    ]
+  },
+  "simulation": {
+    "nodeBin": "screeps-autopilot/runtime/node22/bin/node",
+    "cpu": 20,
+    "cpuAvailable": 0,
+    "gcl": 1,
+    "scenarios": [
+      "E51S43"
+    ],
+    "defaultTicks": 900,
+    "smokeTicks": 300,
+    "wallClockTimeoutMs": 240000,
+    "maxVariantsPerCycle": 3,
+    "variantPool": [
+      "base",
+      "fastUpgrade",
+      "wideHarvest"
+    ]
+  },
+  "cycle": {
+    "intervalSeconds": 21600,
+    "allowCodePush": false,
+    "candidateBranch": "screeps-autopilot-candidate",
+    "allowLiveSpawn": true,
+    "allowSeasonEntry": false,
+    "allowArenaOrders": false,
+    "minScoreImprovement": 0.05
+  },
+  "paths": {
+    "data": "screeps-autopilot/data",
+    "reports": "screeps-autopilot/reports",
+    "state": "screeps-autopilot/state",
+    "botBase": "screeps-autopilot/bot/base/main.js",
+    "scenarios": "screeps-autopilot/sim/rooms"
+  },
+  "experiment": {
+    "generateVariants": true,
+    "useAgentCli": true
+  },
+  "workers": {
+    "registry": {
+      "live": {
+        "intervalSeconds": 120,
+        "timeoutMs": 120000,
+        "description": "Live shard monitor: tick, room objects, memory stats, alerts, auto-spawn when empty"
+      },
+      "market": {
+        "intervalSeconds": 900,
+        "timeoutMs": 180000,
+        "description": "Account/market/resource acquisition monitor and access-key plan; guarded pixel generation/sale"
+      },
+      "intel": {
+        "intervalSeconds": 1800,
+        "timeoutMs": 300000,
+        "description": "Full snapshot + analysis + candidate hypotheses (no simulation)"
+      },
+      "research": {
+        "intervalSeconds": 21600,
+        "timeoutMs": 900000,
+        "description": "Simulation experiments of bot variants in the local engine"
+      },
+      "promote": {
+        "intervalSeconds": 43200,
+        "timeoutMs": 180000,
+        "description": "Guarded code promotion to the candidate branch"
+      }
+    },
+    "pollSeconds": 30
+  },
+  "market": {
+    "allowGeneratePixel": false,
+    "allowMarketSell": false,
+    "maxPixelsPerRun": 1
+  }
+}

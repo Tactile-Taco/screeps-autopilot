@@ -1,0 +1,7 @@
+runtime/
+data/
+state/
+reports/
+sim/runs/
+.tmp/
+node_modules/

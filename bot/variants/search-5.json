@@ -1,0 +1,26 @@
+{
+  "minWorkers": 2,
+  "maxWorkers": 5,
+  "energyPerWorker": 300,
+  "workerBonus": 1,
+  "upgradeFirst": true,
+  "fillSpawnBeforeUpgrade": true,
+  "buildWhileWorking": true,
+  "minBodyPairs": 1,
+  "maxBodyPairs": 4,
+  "cpuSoftLimit": 15,
+  "firstBody": [
+    "work",
+    "work",
+    "carry",
+    "move"
+  ],
+  "pairPattern": [
+    "work",
+    "carry",
+    "move"
+  ],
+  "telemetryEvery": 25,
+  "buildExtensions": true,
+  "buildTower": true
+}

@@ -1,0 +1,12 @@
+{
+  "name": "fastUpgrade",
+  "minWorkers": 2,
+  "maxWorkers": 4,
+  "energyPerWorker": 300,
+  "workerBonus": 0,
+  "upgradeFirst": true,
+  "fillSpawnBeforeUpgrade": true,
+  "buildWhileWorking": false,
+  "maxBodyPairs": 3,
+  "cpuSoftLimit": 15
+}

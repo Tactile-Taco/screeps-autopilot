@@ -1,0 +1,12 @@
+{
+  "name": "wideHarvest",
+  "minWorkers": 3,
+  "maxWorkers": 8,
+  "energyPerWorker": 200,
+  "workerBonus": 1,
+  "upgradeFirst": false,
+  "fillSpawnBeforeUpgrade": true,
+  "buildWhileWorking": true,
+  "maxBodyPairs": 4,
+  "cpuSoftLimit": 15
+}
