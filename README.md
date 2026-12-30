@@ -41,8 +41,10 @@ The repository is the source of truth for the bot:
 - **Promotion flow**: `lib/promote.js` (`promoteWinner`) applies the best experiment's variant to
   `bot/base/strategy.js` (idempotent merge of `bot/variants/<name>.json`), commits and pushes
   `bot/base`, triggers/waits for the Actions run, then polls `/api/user/code?branch=default` until
-  the Screeps branch equals the repo files. `lib/live.js` activates `default` as the active world
-  branch when placing a spawn.
+  the Screeps branch equals the repo files. If the Actions run cannot complete (runner outage or
+  failure), it falls back to running the same `scripts/deploy-screeps.js` locally against the
+  committed files (`github.localFallback=false` disables this) and still verifies the branch.
+  `lib/live.js` activates `default` as the active world branch when placing a spawn.
 - **Status**: `bin/status.sh` includes a `GitHub delivery` section
   (`lib/workers/github-status.js`): local git HEAD/dirty state, recent workflow runs, and whether
   Screeps matches `bot/base`.
