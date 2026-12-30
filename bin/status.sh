@@ -21,6 +21,12 @@ for w in live market intel research promote; do
     echo
   fi
 done
+echo "== GitHub delivery =="
+NODE_BIN="$ROOT/screeps-autopilot/runtime/node22/bin/node"
+if [ -x "$NODE_BIN" ]; then
+  "$NODE_BIN" "$ROOT/screeps-autopilot/lib/workers/github-status.js" 2>&1 | head -60 || true
+fi
+echo
 echo "== latest snapshot =="
 ls -t "$ROOT/screeps-autopilot/data/snapshots"/snapshot-*.json 2>/dev/null | head -1 || true
 echo "== latest reports =="

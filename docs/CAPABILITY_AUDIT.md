@@ -29,7 +29,7 @@ contain it.
 | Subscription tokens | 0 |
 | Unlimited access keys | field `null`, but **derived true from Steam ownership** (client: `me.unlimitedAccessKeys \|\| ownership.includes(4507040)`); `ownership` includes 4507040 |
 | Steam | id `76561198104340180`, display `TactileTaco`, ownership `[464350, 883940, 1137320, 1658320, 4507040]` (World, Lifetime CPU Unlock, Arena, Arena Demo, Unlimited Access Keys) |
-| GitHub | linked: `{id: "52799402", username: "Tactile-Taco"}`; `/api/user/github-repos` returns 37 repos; `auth/github/check-repo-scope` → `no scope` (repo sync not yet authorized) |
+| GitHub | linked: `{id: "52799402", username: "Tactile-Taco"}`; `/api/user/github-repos` returns 38 repos including `screeps-autopilot`; `auth/github/check-repo-scope` → `no scope` (native repo sync not yet authorized) |
 | GCL | 202 |
 | World status | `normal` (in-game world active, not respawning) |
 | Live room | `E51S43` (shard3): RCL 2, spawn `Spawn1` at 29,15, controller at 30,15, 2 creeps, 5 extension construction sites, 0 extensions |
@@ -120,13 +120,26 @@ grant POST, but the seasonal world has no spawn. See Blockers below.
 6. **Live world**: automated. The account is live in `E51S43` via `lib/live.js`
    (`place-spawn` requires a `shard` field in the request body). The `live` worker monitors it
    and can auto-place a spawn when the world is empty (`cycle.allowLiveSpawn=true`).
-7. **GitHub repo sync**: the legacy client (`screeps.com/a/#!/account/github`) supports
-   "Sync from repository" — `GET /api/user/github-repos` (works, 37 repos), `GET
-   /api/auth/github/check-repo-scope` (currently `no scope`), `POST /api/user/github-repo
-   {repo, folder}` (overwrites ALL Screeps account scripts with the repo's default-branch
-   scripts; `repo:false` resets the setting). The new app2 client does not expose this UI.
-   Not enabled: would overwrite the live bot code; requires the `repo` OAuth scope via the
-   legacy GitHub sign-in flow.
+7. **GitHub repo sync**: **GitHub is now the source of truth for bot code.** Repo
+   `https://github.com/Tactile-Taco/screeps-autopilot` (branch `main`, folder `bot/base`).
+   `lib/github.js` commits/pushes `bot/base` (git credentials via the `gh` credential helper),
+   triggers/waits for `.github/workflows/deploy-screeps.yml`, and verifies the Screeps branch
+   matches the repo. `scripts/deploy-screeps.js` (run by Actions on pushes touching
+   `bot/base/**` or manual `workflow_dispatch`) writes `bot/base/*.js` to the Screeps `default`
+   branch over the official `POST /api/user/code` API and verifies it with
+   `GET /api/user/code?branch=default`. Repository secret `SCREEPS_TOKEN` holds the Screeps
+   auth token; workflow deployments write only the `default` branch.
+   Native Screeps "Sync from repository" (`screeps.com/a/#!/account/github`):
+   `GET /api/user/github-repos` works (38 repos, includes `screeps-autopilot`), `GET
+   /api/auth/github/check-repo-scope` → `no scope`, and `POST /api/user/github-repo
+   {repo, folder}` fails at GitHub webhook setup (404, missing `repo` OAuth scope). It can be
+   enabled as an alternative/extra direct sync after re-authorizing the Screeps GitHub OAuth
+   app with `repo` scope (legacy `GET /api/auth/github?repoScope=1` popup; needs a human signed
+   into GitHub as `Tactile-Taco`). Note: `POST /api/user/github-repo` overwrites all scripts on
+   the target branch; pre-sync branch backup is `state/backups/screeps-branches-pre-github-sync.json`.
+   `default` currently matches `bot/base`; the live world still runs from
+   `screeps-autopilot-candidate` until switched to `default` via
+   `POST /api/user/set-active-branch`.
 
 ## Async worker architecture
 

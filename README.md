@@ -24,7 +24,38 @@ screeps-autopilot/
 | `market` | 900 s | Account balances/resources, pixel/accessKey/cpuUnlock order books, money history, season access schedule, store catalogs; computes access-key shortfall and liquidation plan | **None by default.** `market.allowGeneratePixel=false`, `market.allowMarketSell=false` |
 | `intel` | 1800 s | Full snapshot (account, competition, shard rooms, map stats, leaderboards, market), analysis report, candidate hypotheses | None (read-only + local files) |
 | `research` | 21600 s | Runs bot strategy variants in the local official Screeps engine (`screeps-server-mockup` + engine stack) | None (local simulation only) |
-| `promote` | 43200 s | Compares best experiment to bot hash/live branches; pushes to `candidateBranch` only if `cycle.allowCodePush=true` and score threshold met | Only when `cycle.allowCodePush=true` |
+| `promote` | 43200 s | Compares best experiment to bot hash/live branches; applies the winning strategy variant, commits/pushes `bot/base` to GitHub, waits for the GitHub Actions deploy workflow, and verifies the Screeps branch matches the repo — only if `cycle.allowCodePush=true` and score threshold met | GitHub push + Screeps `default` branch update (through GitHub Actions) only when `cycle.allowCodePush=true` |
+
+## GitHub-based code delivery
+
+The repository is the source of truth for the bot:
+
+- **Repo**: `https://github.com/Tactile-Taco/screeps-autopilot` (branch `main`)
+- **Bot folder**: `bot/base` (`main.js`, `strategy.js`)
+- **Deploy workflow**: `.github/workflows/deploy-screeps.yml`. A push that touches `bot/base/**`
+  (or a manual `workflow_dispatch`) runs `scripts/deploy-screeps.js`, which writes the `.js`
+  modules to the Screeps branch named in the repository variable `SCREEPS_BRANCH` (default
+  `default`) over the official `POST /api/user/code` API and then verifies the branch byte-for-byte
+  with `GET /api/user/code?branch=...`. The Screeps auth token is stored as the repository secret
+  `SCREEPS_TOKEN`.
+- **Promotion flow**: `lib/promote.js` (`promoteWinner`) applies the best experiment's variant to
+  `bot/base/strategy.js` (idempotent merge of `bot/variants/<name>.json`), commits and pushes
+  `bot/base`, triggers/waits for the Actions run, then polls `/api/user/code?branch=default` until
+  the Screeps branch equals the repo files. `lib/live.js` activates `default` as the active world
+  branch when placing a spawn.
+- **Status**: `bin/status.sh` includes a `GitHub delivery` section
+  (`lib/workers/github-status.js`): local git HEAD/dirty state, recent workflow runs, and whether
+  Screeps matches `bot/base`.
+- **Native Screeps repo sync**: Screeps' own Account → GitHub "Sync from repository" still requires
+  re-authorizing the Screeps GitHub OAuth app with the `repo` scope; until then the GitHub Actions
+  workflow above performs the deploy. Once authorized, `POST /api/user/github-repo
+  {repo:'screeps-autopilot', folder:'bot/base'}` can be enabled as an alternative direct sync
+  (it overwrites all scripts on the target branch).
+
+Screeps branches (backup of pre-sync state: `state/backups/screeps-branches-pre-github-sync.json`):
+`default` matches `bot/base` exactly; the live world currently runs from
+`screeps-autopilot-candidate` until switched with
+`POST /api/user/set-active-branch {branch:'default', activeName:'activeWorld'}`.
 
 Each worker:
 
@@ -63,6 +94,8 @@ screeps-autopilot/
   lib/                        # client, secrets, collector, analyzer, simulator, experiments, live, promote
   lib/workers/                # live, market, intel, research, promote handlers + registry
   bot/base/                   # starter colony bot (main.js, strategy.js)
+  scripts/deploy-screeps.js   # GitHub Actions deploy: POST /api/user/code + verify
+  .github/workflows/deploy-screeps.yml  # push bot/base -> Screeps default branch
   bot/variants/*.json         # strategy parameter overrides
   sim/rooms/*.scenario.json   # real room terrain + objects used by the simulator
   sim/runs/<runId>/           # per-run server data, logs, summary.json
@@ -113,15 +146,18 @@ kept only for the old monolithic `cycle.sh` helper and is no longer used for sch
 ## Guard rails
 
 - `cycle.allowCodePush=false` by default: simulations and analysis never modify live code.
-  Manual candidate push: `screeps-autopilot/bin/worker.sh promote` only pushes if the flag is
-  true (or `lib/promote-run.js --push-code` is used explicitly).
+  `screeps-autopilot/bin/worker.sh promote` only publishes if the flag is true; flip it in
+  `config/config.json` (or run with `SCREEPS_AUTOPILOT_ALLOW_CODE_PUSH=1`) to let the winning
+  variant be applied and delivered through GitHub. Also requires a git commit/push to succeed
+  and (in GitHub mode) the Screeps token secret to be valid.
 - `market.allowGeneratePixel=false`: `Game.cpu.generatePixel()` is **not** called automatically;
   it consumes 10,000 CPU bucket (one pixel) and the CPU bucket is also used for bot headroom.
 - `market.allowMarketSell=false`: pixels are **not** sold automatically. Selling pixels for
   credits is irreversible and the account holds 2,000 pixels (~87M credits at current bids).
   The market worker only proposes the exact `Game.market.deal(...)` call in its report.
 - `cycle.allowLiveSpawn=true`: when the account has no live world, the `live` worker scores free
-  novice rooms, pushes the candidate bot and places a spawn once. After placement it is a no-op.
+  novice rooms, publishes the bot (GitHub workflow when enabled) and places a spawn once on the
+  synced branch. After placement it is a no-op.
   `lib/live-run.js --respawn` remains available for deliberate re-rolls (180 s cooldown).
 - `cycle.allowSeasonEntry=false`, `cycle.allowArenaOrders=false`: still placeholders; the account
   lacks access keys/arena credits.
@@ -129,14 +165,15 @@ kept only for the old monolithic `cycle.sh` helper and is no longer used for sch
   comparable across the scheduler service and tool-shell namespaces).
 - Simulations run with `nice -n 19 ionice -c3 taskset -c 0` and a wall-clock timeout.
 - API calls are rate-limited and batch endpoints (`map-stats`) are used to keep request usage low.
-- Each experiment records the bot SHA hash (`main.js` + `strategy.js`); promotion refuses to
-  re-push an unchanged hash.
+- Each experiment records the bot SHA hash (`main.js` + `strategy.js`); promotion applies the
+  winning variant to `bot/base/strategy.js`, and re-running promotion after a successful deploy
+  is idempotent (no new commit when the strategy already matches the winner).
 
 ## Current account state (verified 2026-12-30)
 
 - World: **active** in `E51S43` (RCL 2, spawn `Spawn1` at 29,15, controller at 30,15, 2 creeps,
   5 extension construction sites, 0 extensions). `screeps-autopilot-candidate` is the active
-  world branch; `main` is activeSim.
+  world branch; `main` is activeSim; `default` matches `bot/base` and is the GitHub deploy target.
 - Money (market credits): **44,134.325**; arena credits: **0**; cpu: 30; subscription tokens: 0.
 - Resources: **2,000 pixels**, 0 access keys, 0 cpuUnlock.
 - Season 12: 0 access keys held, 3 needed to enter now (2 on 2027-01-01, 1 on 2027-01-15);

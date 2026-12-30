@@ -37,13 +37,14 @@ Highest-value items queued for the autonomous loop:
    `unlimitedAccessKeys || ownership.includes(4507040)`, so `market`/`intel` workers report keys as
    not needed. Remaining: `season` host still shows `access:false` / empty world (see #5); Arena is
    Steam-owned but `/api/arena/status` is `not active` with 0 arena credits.
-12. **GitHub repo sync**: the legacy client's Account → GitHub sync
-    (`/a/#!/account/github`: `GET user/github-repos`, `GET auth/github/check-repo-scope`,
-    `POST user/github-repo {repo, folder}`) can pull code from a GitHub repo's default branch,
-    overwriting all Screeps account scripts. It currently fails `check-repo-scope` with
-    `no scope`; re-linking with `repoScope=1` (legacy GitHub OAuth flow) would grant it. Only
-    useful if you want GitHub → Screeps code sync; the autopilot already pushes via the official
-    `/api/user/code` API (`lib/promote.js`), so this is optional.
+12. ~~**GitHub repo sync**~~ (done): `https://github.com/Tactile-Taco/screeps-autopilot`
+    is the code source of truth. `lib/github.js` + `.github/workflows/deploy-screeps.yml` +
+    `scripts/deploy-screeps.js` deploy `bot/base` on push to Screeps `default` via the official
+    `/api/user/code` API and verify the branch; the `promote` worker applies the winning variant
+    and pushes through this flow when `cycle.allowCodePush=true`. Remaining optional piece:
+    Screeps' native Account → GitHub "Sync from repository" still needs the Screeps GitHub OAuth
+    app re-authorized with `repo` scope (`check-repo-scope` currently `no scope`); only needed if
+    you prefer Screeps' own webhook sync over the Actions workflow.
 9. **MCP schema fix**: the four stale Screeps MCP tool schemas can be fixed so agents using the
    MCP server directly get valid outputs.
 10. **Live worker enhancements**: add alert deduplication/notification webhook, per-alert
