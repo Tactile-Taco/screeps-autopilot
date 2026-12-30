@@ -1,0 +1,43 @@
+name: Deploy bot to Screeps
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'bot/base/**'
+      - 'scripts/deploy-screeps.js'
+      - '.github/workflows/deploy-screeps.yml'
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: 'Only verify the Screeps branch matches the repository'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-screeps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy bot/base to Screeps
+        env:
+          SCREEPS_TOKEN: ${{ secrets.SCREEPS_TOKEN }}
+          SCREEPS_BRANCH: ${{ vars.SCREEPS_BRANCH || 'default' }}
+          SCREEPS_SET_ACTIVE: '1'
+          BOT_FOLDER: bot/base
+        run: |
+          if [ "${{ inputs.check_only }}" = "true" ]; then
+            node scripts/deploy-screeps.js --check
+          else
+            node scripts/deploy-screeps.js
+          fi

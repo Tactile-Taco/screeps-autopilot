@@ -82,8 +82,8 @@
       },
       "promote": {
         "intervalSeconds": 43200,
-        "timeoutMs": 180000,
-        "description": "Guarded code promotion to the candidate branch"
+        "timeoutMs": 300000,
+        "description": "Guarded code promotion via GitHub (apply winner, push bot/base, verify Screeps sync)"
       }
     },
     "pollSeconds": 30
@@ -92,5 +92,13 @@
     "allowGeneratePixel": false,
     "allowMarketSell": false,
     "maxPixelsPerRun": 1
+  },
+  "github": {
+    "enabled": true,
+    "repo": "Tactile-Taco/screeps-autopilot",
+    "branch": "main",
+    "folder": "bot/base",
+    "syncBranch": "default",
+    "workflow": "deploy-screeps.yml"
   }
 }
