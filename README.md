@@ -148,8 +148,8 @@ kept only for the old monolithic `cycle.sh` helper and is no longer used for sch
 - `cycle.allowCodePush` is **true** (enabled 2026-12-30 after the GitHub deploy flow was verified):
   the `promote` worker applies the winning strategy variant to `bot/base/strategy.js`, commits and
   pushes through GitHub, and verifies the Screeps `default` branch. Promotion is idempotent (no
-  new commit when the deployed code already matches the winner); set it to `false` to freeze
-  code promotion again, or run `SCREEPS_AUTOPILOT_ALLOW_CODE_PUSH=0`/manual runs as needed.
+  new commit when the deployed code already matches the winner); set it to `false` in
+  `config/config.json` to freeze code promotion again.
   Each promotion is a normal git commit, so rollback is `git revert` + push (or
   `POST /api/user/code` with a previous commit's `bot/base`).
 - `market.allowGeneratePixel=false`: `Game.cpu.generatePixel()` is **not** called automatically;
