@@ -145,11 +145,13 @@ kept only for the old monolithic `cycle.sh` helper and is no longer used for sch
 
 ## Guard rails
 
-- `cycle.allowCodePush=false` by default: simulations and analysis never modify live code.
-  `screeps-autopilot/bin/worker.sh promote` only publishes if the flag is true; flip it in
-  `config/config.json` (or run with `SCREEPS_AUTOPILOT_ALLOW_CODE_PUSH=1`) to let the winning
-  variant be applied and delivered through GitHub. Also requires a git commit/push to succeed
-  and (in GitHub mode) the Screeps token secret to be valid.
+- `cycle.allowCodePush` is **true** (enabled 2026-12-30 after the GitHub deploy flow was verified):
+  the `promote` worker applies the winning strategy variant to `bot/base/strategy.js`, commits and
+  pushes through GitHub, and verifies the Screeps `default` branch. Promotion is idempotent (no
+  new commit when the deployed code already matches the winner); set it to `false` to freeze
+  code promotion again, or run `SCREEPS_AUTOPILOT_ALLOW_CODE_PUSH=0`/manual runs as needed.
+  Each promotion is a normal git commit, so rollback is `git revert` + push (or
+  `POST /api/user/code` with a previous commit's `bot/base`).
 - `market.allowGeneratePixel=false`: `Game.cpu.generatePixel()` is **not** called automatically;
   it consumes 10,000 CPU bucket (one pixel) and the CPU bucket is also used for bot headroom.
 - `market.allowMarketSell=false`: pixels are **not** sold automatically. Selling pixels for

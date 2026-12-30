@@ -160,8 +160,10 @@ Operational notes verified in this workspace:
 - Worker timeouts: live 120 s, market 180 s, intel 300 s, research 900 s, promote 180 s. A
   research run of 3 variants × 300 ticks took ~213 s, well inside its cadence and timeout.
 - `research` and `promote` are fully decoupled: research writes `state.best` with the bot SHA
-  (`main.js` + `strategy.js`); promote only pushes if `cycle.allowCodePush=true`, the hash
-  changed, and the score improved by `minScoreImprovement`.
+  (`main.js` + `strategy.js`); `promote` (with `cycle.allowCodePush=true`, enabled 2026-12-30)
+  applies the winning variant to `bot/base/strategy.js`, commits/pushes through GitHub and
+  verifies the Screeps `default` branch; a score improvement (`minScoreImprovement`) is required
+  and reruns are idempotent when the deployed strategy already matches the winner.
 
 ## Strategy when blockers clear
 

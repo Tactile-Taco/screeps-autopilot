@@ -40,7 +40,7 @@
   },
   "cycle": {
     "intervalSeconds": 21600,
-    "allowCodePush": false,
+    "allowCodePush": true,
     "candidateBranch": "screeps-autopilot-candidate",
     "allowLiveSpawn": true,
     "allowSeasonEntry": false,
