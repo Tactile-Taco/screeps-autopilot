@@ -1,9 +1,9 @@
 {
   "minWorkers": 3,
   "maxWorkers": 6,
-  "energyPerWorker": 250,
-  "workerBonus": 0,
-  "upgradeFirst": true,
+  "energyPerWorker": 200,
+  "workerBonus": 1,
+  "upgradeFirst": false,
   "fillSpawnBeforeUpgrade": true,
   "buildWhileWorking": true,
   "minBodyPairs": 1,
@@ -22,5 +22,9 @@
   ],
   "telemetryEvery": 25,
   "buildExtensions": true,
-  "buildTower": true
+  "buildTower": true,
+  "roleSplit": true,
+  "maintainUpgrader": true,
+  "upgraderFillsSpawn": false,
+  "maxBuilders": 2
 }
