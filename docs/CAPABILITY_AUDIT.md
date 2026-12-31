@@ -129,17 +129,15 @@ grant POST, but the seasonal world has no spawn. See Blockers below.
    branch over the official `POST /api/user/code` API and verifies it with
    `GET /api/user/code?branch=default`. Repository secret `SCREEPS_TOKEN` holds the Screeps
    auth token; workflow deployments write only the `default` branch.
-   Native Screeps "Sync from repository" (`screeps.com/a/#!/account/github`):
-   `GET /api/user/github-repos` works (38 repos, includes `screeps-autopilot`), `GET
-   /api/auth/github/check-repo-scope` → `no scope`, and `POST /api/user/github-repo
-   {repo, folder}` fails at GitHub webhook setup (404, missing `repo` OAuth scope). It can be
-   enabled as an alternative/extra direct sync after re-authorizing the Screeps GitHub OAuth
-   app with `repo` scope (legacy `GET /api/auth/github?repoScope=1` popup; needs a human signed
-   into GitHub as `Tactile-Taco`). Note: `POST /api/user/github-repo` overwrites all scripts on
-   the target branch; pre-sync branch backup is `state/backups/screeps-branches-pre-github-sync.json`.
-   `default` currently matches `bot/base`; the live world still runs from
-   `screeps-autopilot-candidate` until switched to `default` via
-   `POST /api/user/set-active-branch`.
+   Native Screeps "Sync from repository" (`screeps.com/a/#!/account/github`) is now
+   **configured and active**: Screeps GitHub OAuth was re-authorized with `repo` scope
+   (`check-repo-scope` → `{"ok":1}`), `POST /api/user/github-repo {repo:"screeps-autopilot",
+   folder:"bot/base"}` succeeded, and the repository webhook (id `732018338`, event `push`) points
+   at `https://screeps.com/api/user/github-hook`. Pushes to `main` touching `bot/base` now sync
+   through both the GitHub Actions workflow and Screeps' native webhook. Note: native sync
+   overwrites the Screeps `default` branch scripts from `bot/base`; pre-sync branch backup is
+   `state/backups/screeps-branches-pre-github-sync.json`. `default` matches `bot/base` and is the
+   active world branch (`activeWorld`); `tutorial-1` is activeSim.
 
 ## Async worker architecture
 
