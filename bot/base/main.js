@@ -48,14 +48,39 @@ function makeBody(energy, isFirst) {
 function countCreepsByRoom(room) {
   var creeps = room.find(FIND_MY_CREEPS);
   var bySource = {};
+  var byRole = { worker: 0, upgrader: 0, builder: 0 };
   var total = 0;
   for (var i = 0; i < creeps.length; i++) {
     var c = creeps[i];
-    if (c.memory.role !== 'worker') continue;
+    if (!c.memory.role) c.memory.role = 'worker';
     total++;
+    if (byRole[c.memory.role] !== undefined) byRole[c.memory.role]++;
     if (c.memory.sourceId) bySource[c.memory.sourceId] = (bySource[c.memory.sourceId] || 0) + 1;
   }
-  return { creeps: creeps, total: total, bySource: bySource };
+  return { creeps: creeps, total: total, bySource: bySource, byRole: byRole };
+}
+
+function findRoleCreep(info, role) {
+  for (var i = 0; i < info.creeps.length; i++) {
+    if (info.creeps[i].memory.role === role) return info.creeps[i];
+  }
+  return null;
+}
+
+// Adapt existing creeps to the role split without waiting for them to die.
+function ensureRoles(info, objs) {
+  if (strategy.roleSplit === false) return;
+  var roles = info.byRole || {};
+  if (info.total < 2) return;
+  if (strategy.maintainUpgrader !== false && !roles.upgrader) {
+    var u = findRoleCreep(info, 'worker');
+    if (u) { u.memory.role = 'upgrader'; roles.worker = (roles.worker || 1) - 1; roles.upgrader = 1; }
+  }
+  var maxBuilders = strategy.maxBuilders || 2;
+  if (objs.sites && objs.sites.length && info.total >= 3 && (roles.builder || 0) < maxBuilders && (roles.worker || 0) > 1) {
+    var b = findRoleCreep(info, 'worker');
+    if (b) { b.memory.role = 'builder'; roles.worker--; roles.builder = (roles.builder || 0) + 1; }
+  }
 }
 
 function assignSource(creep, room, bySource) {
@@ -159,6 +184,17 @@ function planConstruction(room, spawn, objs) {
   }
 }
 
+function chooseRole(info, objs, isFirst) {
+  if (isFirst) return 'worker';
+  if (strategy.roleSplit === false) return 'worker';
+  var roles = info.byRole || {};
+  if (strategy.maintainUpgrader !== false && !(roles.upgrader > 0)) return 'upgrader';
+  if (info.total >= 1 && !(roles.worker > 0)) return 'worker';
+  var maxBuilders = strategy.maxBuilders || 2;
+  if (objs.sites && objs.sites.length && (roles.builder || 0) < maxBuilders) return 'builder';
+  return 'worker';
+}
+
 function runSpawn(room, spawn, objs, info) {
   if (!spawn || spawn.spawning) return;
   var controller = room.controller;
@@ -193,14 +229,11 @@ function runSpawn(room, spawn, objs, info) {
     }
   }
   if (!isFirst && cost < minimumCost) return;
-  // Strategy knob: hold spawning until controller upgrade finishes for current RCL?
-  if (!isFirst && strategy.upgradeFirst && rcl <= 1 && controller.progress < 150 && room.energyAvailable < energyCapacity) {
-    // still allow spawn once upgrade is nearly done; avoids deadlock when only worker is upgrading
-  }
+  var role = chooseRole(info, objs, isFirst);
   var name = 'w' + (Game.time % 100000) + '_' + Math.floor(Math.random() * 1000);
-  var res = spawn.spawnCreep(body, name, { memory: { role: 'worker', working: false } });
+  var res = spawn.spawnCreep(body, name, { memory: { role: role, working: false } });
   if (res === OK && strategy.telemetryEvery) {
-    console.log('SPAWN ' + name + ' ' + body.length + ' ' + cost);
+    console.log('SPAWN ' + name + ' ' + body.length + ' ' + cost + ' ' + role);
   }
 }
 
@@ -235,6 +268,7 @@ function deliverTarget(creep, objs) {
 
 function runWorker(creep, room, objs, info) {
   var controller = room.controller;
+  var role = creep.memory.role || 'worker';
   var carryCapacity = creep.store.getCapacity(RESOURCE_ENERGY);
   var energy = creep.store.getUsedCapacity(RESOURCE_ENERGY);
   if (carryCapacity <= 0) return;
@@ -249,6 +283,23 @@ function runWorker(creep, room, objs, info) {
     return;
   }
 
+  // Dedicated upgrader: keeps the controller level and downgrade timer healthy.
+  if (role === 'upgrader') {
+    if (strategy.upgraderFillsSpawn && room.energyAvailable < room.energyCapacityAvailable) {
+      var upTarget = deliverTarget(creep, objs);
+      if (upTarget) {
+        var utres = creep.transfer(upTarget, RESOURCE_ENERGY);
+        if (utres === ERR_NOT_IN_RANGE) creep.moveTo(upTarget, { reusePath: 5, range: 1 });
+        return;
+      }
+    }
+    if (controller) {
+      var ures0 = creep.upgradeController(controller);
+      if (ures0 === ERR_NOT_IN_RANGE) creep.moveTo(controller, { reusePath: 5, range: 3 });
+      return;
+    }
+  }
+
   // If spawn lacks energy and we need more workers, prioritize filling spawn/extensions.
   var target = null;
   if (strategy.fillSpawnBeforeUpgrade !== false) target = deliverTarget(creep, objs);
@@ -259,7 +310,7 @@ function runWorker(creep, room, objs, info) {
   }
 
   // Build if there are construction sites.
-  if (strategy.buildWhileWorking && objs.sites.length) {
+  if ((role === 'builder' || strategy.buildWhileWorking) && objs.sites.length) {
     var site = objs.sites[0];
     for (var i = 1; i < objs.sites.length; i++) {
       if (creep.pos.getRangeTo(objs.sites[i]) < creep.pos.getRangeTo(site)) site = objs.sites[i];
@@ -270,7 +321,7 @@ function runWorker(creep, room, objs, info) {
   }
 
   // Upgrade controller by default.
-  if (controller && creep.memory.role === 'worker') {
+  if (controller) {
     var ures = creep.upgradeController(controller);
     if (ures === ERR_NOT_IN_RANGE) creep.moveTo(controller, { reusePath: 5, range: 3 });
     if (ures === OK || ures === ERR_NOT_IN_RANGE || ures === ERR_NOT_ENOUGH_RESOURCES || ures === ERR_BUSY) return;
@@ -300,6 +351,7 @@ function writeTelemetry(room, info, objs) {
     progress: controller ? controller.progress : 0,
     progressTotal: controller ? controller.progressTotal : 0,
     creeps: info.total,
+    roles: info.byRole,
     spawns: objs.spawns.length,
     extensions: objs.extensions.length,
     sites: objs.sites.length,
@@ -334,6 +386,7 @@ module.exports.loop = function () {
   // Construction plan first (uses intents, no CPU heavy loops unless needed).
   if (controller && controller.level >= 2) planConstruction(room, spawn, objs);
 
+  ensureRoles(info, objs);
   runSpawn(room, spawn, objs, info);
 
   var soft = strategy.cpuSoftLimit || 15;
@@ -341,7 +394,7 @@ module.exports.loop = function () {
     if (Game.cpu.getUsed() > soft) break;
     var c = info.creeps[i];
     try {
-      if (c.memory.role !== 'worker') c.memory.role = 'worker';
+      if (!c.memory.role || ['worker', 'upgrader', 'builder'].indexOf(c.memory.role) === -1) c.memory.role = 'worker';
       runWorker(c, room, objs, info);
     } catch (err) {
       if (strategy.logErrors !== false) console.log('ERR ' + c.name + ' ' + (err && err.message || err));

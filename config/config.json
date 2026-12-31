@@ -30,8 +30,9 @@
     ],
     "defaultTicks": 900,
     "smokeTicks": 300,
-    "wallClockTimeoutMs": 240000,
-    "maxVariantsPerCycle": 3,
+    "researchTicks": 900,
+    "wallClockTimeoutMs": 480000,
+    "maxVariantsPerCycle": 5,
     "variantPool": [
       "base",
       "fastUpgrade",
@@ -77,7 +78,7 @@
       },
       "research": {
         "intervalSeconds": 21600,
-        "timeoutMs": 900000,
+        "timeoutMs": 1800000,
         "description": "Simulation experiments of bot variants in the local engine"
       },
       "promote": {

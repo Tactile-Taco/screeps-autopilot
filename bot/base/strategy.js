@@ -23,5 +23,9 @@ module.exports = {
   ],
   "telemetryEvery": 25,
   "buildExtensions": true,
-  "buildTower": true
+  "buildTower": true,
+  "roleSplit": true,
+  "maintainUpgrader": true,
+  "upgraderFillsSpawn": false,
+  "maxBuilders": 2
 };

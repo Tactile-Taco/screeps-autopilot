@@ -140,6 +140,9 @@ screeps-autopilot/bin/collect.sh
 screeps-autopilot/bin/analyze.sh
 screeps-autopilot/bin/simulate.sh --scenario E51S43 --variant base --ticks 120
 screeps-autopilot/bin/cycle.sh --dry-run
+
+# Weekly dev-cycle health audit (read-only + writes reports/cycle-health-latest.*)
+screeps-autopilot/bin/cycle-health.sh
 ```
 
 Cadences live in `config/config.json` under `workers.registry.<name>.intervalSeconds`; change
@@ -173,6 +176,20 @@ kept only for the old monolithic `cycle.sh` helper and is no longer used for sch
 - Each experiment records the bot SHA hash (`main.js` + `strategy.js`); promotion applies the
   winning variant to `bot/base/strategy.js`, and re-running promotion after a successful deploy
   is idempotent (no new commit when the strategy already matches the winner).
+
+## Growth loop and weekly health audit
+
+- The bot splits roles: a dedicated upgrader keeps controller progress moving, builders work on
+  construction sites, and workers harvest and keep spawn/extensions filled.
+- `scoreSim` weights controller progress, RCL, extensions, and creeps; infrastructure survival
+  dominates over the old creep-count-only metric.
+- Research runs at `simulation.researchTicks` (900 ticks) with a 480 s per-simulation timeout.
+  It rotates through `simulation.variantPool` plus new generated candidates (`search-*`, `agent-*`)
+  in `bot/variants`, and avoids re-testing variants identical to current `bot/base/strategy.js`.
+- `bin/cycle-health.sh` (lib/cycle-health.js) audits the full cycle: scheduler/worker health,
+  live RCL/progress trend, research recency and best score, promote state, GitHub Actions runs,
+  and Screeps sync. It writes `reports/cycle-health-latest.json` and `.md`, and exits non-zero
+  when any check needs attention.
 
 ## Current account state (verified 2026-12-30)
 
