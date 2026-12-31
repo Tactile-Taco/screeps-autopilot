@@ -48,11 +48,12 @@ The repository is the source of truth for the bot:
 - **Status**: `bin/status.sh` includes a `GitHub delivery` section
   (`lib/workers/github-status.js`): local git HEAD/dirty state, recent workflow runs, and whether
   Screeps matches `bot/base`.
-- **Native Screeps repo sync**: Screeps' own Account → GitHub "Sync from repository" still requires
-  re-authorizing the Screeps GitHub OAuth app with the `repo` scope; until then the GitHub Actions
-  workflow above performs the deploy. Once authorized, `POST /api/user/github-repo
-  {repo:'screeps-autopilot', folder:'bot/base'}` can be enabled as an alternative direct sync
-  (it overwrites all scripts on the target branch).
+- **Native Screeps repo sync** (enabled 2026-12-31): the Screeps GitHub OAuth app was re-authorized
+  with the `repo` scope (`check-repo-scope` returns `{"ok":1}`) and `POST /api/user/github-repo
+  {repo:'screeps-autopilot', folder:'bot/base'}` succeeded. The repository webhook (id `732018338`,
+  event `push`) posts to `https://screeps.com/api/user/github-hook`, so pushes to `main` touching
+  `bot/base` sync to Screeps `default` directly as well as through the GitHub Actions workflow.
+  Native sync overwrites the Screeps `default` branch scripts from `bot/base`.
 
 Screeps branches (backup of pre-sync state: `state/backups/screeps-branches-pre-github-sync.json`):
 `default` matches `bot/base` exactly; the live world currently runs from

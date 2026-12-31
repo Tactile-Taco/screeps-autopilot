@@ -42,9 +42,10 @@ Highest-value items queued for the autonomous loop:
     `scripts/deploy-screeps.js` deploy `bot/base` on push to Screeps `default` via the official
     `/api/user/code` API and verify the branch; the `promote` worker applies the winning variant
     and pushes through this flow when `cycle.allowCodePush=true`. Remaining optional piece:
-    Screeps' native Account → GitHub "Sync from repository" still needs the Screeps GitHub OAuth
-    app re-authorized with `repo` scope (`check-repo-scope` currently `no scope`); only needed if
-    you prefer Screeps' own webhook sync over the Actions workflow.
+    Screeps' native Account → GitHub "Sync from repository" is now enabled too: OAuth
+    re-authorized with `repo` scope, `POST /api/user/github-repo {repo:"screeps-autopilot",
+    folder:"bot/base"}` configured, and the repo webhook (id `732018338`, `push`) points at
+    `https://screeps.com/api/user/github-hook`; push-triggered sync verified.
 9. **MCP schema fix**: the four stale Screeps MCP tool schemas can be fixed so agents using the
    MCP server directly get valid outputs.
 10. **Live worker enhancements**: add alert deduplication/notification webhook, per-alert
