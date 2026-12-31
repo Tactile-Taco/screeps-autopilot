@@ -1,3 +1,4 @@
+// Screeps autopilot bot. Deployed from GitHub (bot/base) via GitHub Actions and native Screeps repo sync.
 var strategy = require('strategy');
 
 var BODYPART_COST = { move: 50, work: 100, carry: 50, attack: 80, ranged_attack: 150, heal: 250, tough: 10, claim: 600 };
